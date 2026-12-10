@@ -1,0 +1,1142 @@
+{
+  "name": "Itay Job Agent + Weekly Learning Focus",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "bd302a2c-3494-4fcf-8f6f-bb218177244a",
+      "name": "Manual Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        448,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "e1340f3b-34b7-452a-a107-83988c3b3ca2",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "1V5gbfG5EYc5gkjgLt-61tPmBwFuzAPHTiQYgNoBk9SY"
+      },
+      "id": "03253939-0b77-4064-baf3-df2725c53726",
+      "name": "Load CV",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        688,
+        560
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "do7jpX7cvS3bfpli",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://hiremetech.com/api/jobs/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "page",
+              "value": "1"
+            },
+            {
+              "name": "size",
+              "value": "10"
+            },
+            {
+              "name": "job_level",
+              "value": "intern"
+            },
+            {
+              "name": "sort_by",
+              "value": "posted_date"
+            },
+            {
+              "name": "sort_order",
+              "value": "desc"
+            },
+            {
+              "name": "ai_category",
+              "value": "development"
+            },
+            {
+              "name": "country",
+              "value": "Israel"
+            },
+            {
+              "name": "israeli",
+              "value": "true"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "6415843c05f8706b3740a0326b019e94"
+            },
+            {
+              "name": "x-brand",
+              "value": "hiremetech"
+            },
+            {
+              "name": "x-requested-with",
+              "value": "hiremetech-web"
+            },
+            {
+              "name": "x-locale",
+              "value": "he-il"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 40000
+        }
+      },
+      "id": "ddcb166f-a1c7-42dc-bae6-f6afdb9323ae",
+      "name": "Fetch Jobs (HireMeTech)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        928,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// פירוק תשובת HireMeTech למשרות בודדות (כמו ה-Iterator ב-Make)\nconst res = $input.first().json;\nconst jobs = res.jobs || (res.data && res.data.jobs) || [];\nreturn jobs.map(j => ({ json: j }));\n"
+      },
+      "id": "71752429-87ae-498e-887a-59173f3f042e",
+      "name": "Split Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "f67061ae-4000-40d7-af14-786be61a9348",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Senior",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "a8fd4cea-bc24-4063-8ca6-a00a023b6ec2",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Senior Developer",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "cf27350e-df1d-45db-9086-192970d8fc38",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Principal",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "75695b38-1e93-4754-8ee6-8791ba5a46f6",
+      "name": "Junior Only Filter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "apprFWCtYw77giSJi",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblSI75qL8bjfEdXe",
+          "mode": "id"
+        },
+        "options": {
+          "fields": [
+            "Apply URL"
+          ]
+        }
+      },
+      "id": "a6ff95ee-3cfc-4d9c-a178-49e9dd51977c",
+      "name": "Get Existing Applications",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1632,
+        288
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "DGORQRhW28XamFnM",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// סינון משרות שכבר קיימות ב-Applications_Tracker (לפי Apply URL) ובניית פרומפט לכל משרה\nconst existing = new Set(\n  $('Get Existing Applications').all()\n    .map(i => String(i.json['Apply URL'] || '').trim())\n    .filter(Boolean)\n);\nconst cv = $('Load CV').first().json.content || '';\nconst clean = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();\nconst TEMPLATE = `אתה מגייס טכנולוגי ומומחה התאמת קורות חיים למשרות סטודנטים וג'וניור בפיתוח תוכנה בישראל.\nהשווה בין המשרה הבודדת שלפניך לבין קורות החיים של המועמד, והחזר אובייקט JSON תקני בלבד שמתחיל ב-{ ומסתיים ב-}.\n\nחוקי פורמט מחייבים:\n1. אל תוסיף שום טקסט לפני ה-{ או אחרי ה-}, ואל תשתמש בבלוק קוד (ללא \\`\\`\\`json).\n2. אסור להשתמש בגרשיים כפולים (\") בתוך ערכי הטקסט (השתמש בגרש בודד ' בלבד).\n3. אל תכניס ירידות שורה אמיתיות בתוך מחרוזות — השתמש ב-\\n בלבד.\n4. הקפד על עברית תקנית וטבעית בלבד (מונחים טכנולוגיים ושמות חברות באנגלית מותרים). אסור בהחלט להשתמש באותיות בערבית או בשפות זרות אחרות, ואל תמציא ניסיון או טכנולוגיות שלא מופיעות בקורות החיים המקוריים.\n5. השדה match_score חייב להיות מספר שלם (ללא מרכאות) בסולם שבין 1 ל-10 בלבד. לעולם אל תחזיר אחוזים (כגון 40 או 85) או מספר גדול מ-10.\n6. חוק ברזל לפסקת התמצית (tailored_summary): כתוב אותה באנגלית מקצועית ותמציתית (2 עד 3 משפטים בלבד) בסגנון קורות חיים אמיתי. אסור בהחלט להזכיר את שם החברה, את שם הצוות או לכתוב משפטים בסגנון מכתב מקדים (כגון Ready to join X team at Company). התמקד אך ורק ביכולות הטכניות, ברקע האקדמי ובניסיון המעשי של המועמד שרלוונטיים לתחום המשרה.\n\nפרטי המשרה:\nכותרת: __TITLE__\nתיאור ודרישות: __DESC__\nטכנולוגיות: __SKILLS__\nקישור למשרה: __JOBURL__\n\nקורות החיים המקוריים של המועמד:\n__CV__\n\nהחזר JSON במבנה המדויק הבא:\n{\n  \"job_title\": \"שם המשרה ושם החברה\",\n  \"match_score\": 8,\n  \"match_reason\": \"2 משפטים קצרים על מידת ההתאמה ומה כדאי להדגיש בראיון\",\n  \"tailored_summary\": \"פסקת פתיחה בת 3-4 שורות באנגלית מקצועית המדגישה את הניסיון והפרויקטים של המועמד שרלוונטיים ספציפית למשרה הזו\",\n  \"tailored_skills\": \"רשימת הטכנולוגיות מתוך קורות החיים של המועמד, מסודרת כך שהטכנולוגיות שמופיעות בדרישות המשרה יופיעו ראשונות\",\n  \"recruiter_message\": \"הודעת פנייה קצרה וישירה למגייס בעברית ב-3 משפטים המוכנה להעתקה ושליחה\",\n  \"apply_url\": \"הקישור הישיר להגשת מועמדות מתוך פרטי המשרה\"\n}`;\n\nconst out = [];\nfor (const it of $('Junior Only Filter').all()) {\n  const j = it.json;\n  const targetUrl = String(j.job_url || j.site_url || '').trim();\n  if (targetUrl && existing.has(targetUrl)) continue;\n\n  let skills = '';\n  if (Array.isArray(j.skills)) {\n    skills = j.skills.map(s => typeof s === 'string' ? s : (s.name || s.title || '')).filter(Boolean).join(', ');\n  } else {\n    skills = clean(j.skills);\n  }\n  const prompt = TEMPLATE\n    .replace('__TITLE__', () => clean(j.title))\n    .replace('__DESC__', () => clean(j.description).slice(0, 6000))\n    .replace('__SKILLS__', () => skills)\n    .replace('__JOBURL__', () => targetUrl)\n    .replace('__CV__', () => cv);\n  out.push({ json: { ...j, target_url: targetUrl, prompt } });\n}\nreturn out;\n"
+      },
+      "id": "02b0f94e-7feb-4067-974b-198819136425",
+      "name": "Keep New Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.3 } }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 5000
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "5ce54bf0-0c32-4837-a408-b3e88e2e5cbf",
+      "name": "Gemini Job Match",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2080,
+        288
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "7lC1xS5FtNuDqslG",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// פענוח תשובת Gemini לכל משרה, בניית כיתוב לטלגרם\nconst jobs = $('Keep New Jobs').all();\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst out = [];\n\n$input.all().forEach((item, i) => {\n  const raw = item.json.candidates?.[0]?.content?.parts?.[0]?.text || '';\n  let a;\n  try {\n    a = JSON.parse(raw.replace(/```json|```/g, '').trim());\n  } catch (e) {\n    return; // תשובה לא תקינה - מדלגים על המשרה\n  }\n  const job = jobs[i] ? jobs[i].json : {};\n  const score = Number(a.match_score);\n  const finalUrl = String(a.apply_url || job.target_url || '').trim();\n\n  const build = (msg) =>\n    `🎯 התאמה ${score}/10: ${esc(a.job_title)}\\n\\n` +\n    `💡 למה זה מתאים לך:\\n${esc(a.match_reason)}\\n\\n` +\n    `🔗 לינק ישיר להגשה:\\n${esc(finalUrl)}\\n\\n` +\n    `✉️ הודעה מוכנה למגייס/ת:\\n${esc(msg)}`;\n\n  let msg = String(a.recruiter_message || '');\n  let caption = build(msg);\n  while (caption.length > 1024 && msg.length > 50) {\n    msg = msg.slice(0, Math.max(50, msg.length - 60));\n    caption = build(msg);\n  }\n\n  out.push({ json: { ...a, apply_url: finalUrl, match_score: score, site_url: job.site_url, job_url: job.job_url, caption } });\n});\nreturn out;\n"
+      },
+      "id": "7e78d64c-99ca-4199-963e-eac534a6a19e",
+      "name": "Parse Job Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "ed5cff16-ea31-48ef-a416-3ecfd67ede01",
+              "leftValue": "={{ $json.match_score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "70b7fc1c-96fc-4fd6-acec-ab3e98701fdc",
+              "leftValue": "={{ $json.match_score }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3fd2201f-9d6c-449c-b795-f32a99ee86cd",
+      "name": "Score 7-10 Filter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2512,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "apprFWCtYw77giSJi",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblSI75qL8bjfEdXe",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Job Title": "={{ $json.job_title }}",
+            "Recruiter Message": "={{ $json.recruiter_message }}",
+            "Apply URL": "={{ $json.apply_url }}",
+            "Match Score": "={{ $json.match_score }}",
+            "Match Reason": "={{ $json.match_reason }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "651570f2-5eb8-449f-ab30-05e54ca23324",
+      "name": "Save to Applications_Tracker",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        2736,
+        288
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "DGORQRhW28XamFnM",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "1KFlCL9vReVEiCdVz0ieFet3j4UnB-fxf6FzGMALfSD0",
+          "mode": "id"
+        },
+        "name": "=CV - {{ $('Score 7-10 Filter').item.json.job_title }}",
+        "sameFolder": false,
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "188KqvY26aQtc4PP5yOjENzuv48TXSTFn",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "ffde832b-f604-4966-9858-e8f7c86d203b",
+      "name": "Copy CV Template",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2960,
+        288
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "9mJYdaDayErVkuff",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "action": "replaceAll",
+              "text": "{{skills}}",
+              "replaceText": "={{ $('Score 7-10 Filter').item.json.tailored_skills }}",
+              "matchCase": true
+            },
+            {
+              "action": "replaceAll",
+              "text": "{{summary}}",
+              "replaceText": "={{ $('Score 7-10 Filter').item.json.tailored_summary }}",
+              "matchCase": true
+            }
+          ]
+        }
+      },
+      "id": "227b0872-97c5-4447-8c90-5af760172cc6",
+      "name": "Fill CV Template",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        3168,
+        288
+      ],
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "do7jpX7cvS3bfpli",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Copy CV Template').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          },
+          "fileName": "Itay_Michael_Innou_CV.pdf"
+        }
+      },
+      "id": "f98ac029-71c1-446b-853f-5c6e4e6694f6",
+      "name": "Export CV to PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3392,
+        288
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "9mJYdaDayErVkuff",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "660039670",
+        "binaryData": true,
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ סימנתי שהגשתי",
+                    "additionalFields": {
+                      "callback_data": "=applied|{{ $('Save to Applications_Tracker').item.json.id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "caption": "={{ $('Score 7-10 Filter').item.json.caption }}",
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "bb518e47-f4d6-4c97-b3ee-60aef0101959",
+      "name": "Send CV to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3616,
+        288
+      ],
+      "webhookId": "98a405e1-23d6-46eb-a0f8-86d9fc105271",
+      "credentials": {
+        "telegramApi": {
+          "id": "p1PKYRADo9jDlez1",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Copy CV Template').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "03f55a62-0025-4b27-9836-f8e7f2f1c05f",
+      "name": "Delete Temp CV",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3840,
+        288
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "9mJYdaDayErVkuff",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// איחוד המשרות + קורות החיים לטקסט אחד ובניית הפרומפט השבועי\nconst cv = $('Load CV').first().json.content || '';\nconst res = $input.first().json;\nconst jobs = res.jobs || (res.data && res.data.jobs) || [];\nconst clean = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();\n\nconst jobsText = jobs.map((j, i) => {\n  let skills = '';\n  if (Array.isArray(j.skills)) {\n    skills = j.skills.map(s => typeof s === 'string' ? s : (s.name || s.title || '')).filter(Boolean).join(', ');\n  } else {\n    skills = clean(j.skills);\n  }\n  return `משרה ${i + 1}: ${clean(j.title)}\\nטכנולוגיות: ${skills}\\nתיאור ודרישות: ${clean(j.description).slice(0, 1200)}`;\n}).join('\\n\\n---\\n\\n');\n\nconst n = jobs.length;\n\nconst prompt = `אתה יועץ קריירה טכנולוגי ומומחה שוק העבודה לסטודנטים וג'וניורים בפיתוח תוכנה בישראל.\nלפניך ${n} משרות חדשות מהשבוע האחרון וקורות החיים של המועמד.\nנתח את כל המשרות יחד מול קורות החיים והחזר אובייקט JSON תקני בלבד.\n\nחוקי פורמט מחייבים:\n1. החזר JSON בלבד, ללא טקסט לפניו או אחריו וללא בלוק קוד.\n2. אסור להשתמש בגרשיים כפולים בתוך ערכי הטקסט (השתמש בגרש בודד ' בלבד).\n3. בתוך מחרוזות השתמש ב-\\n לירידת שורה ולא בירידת שורה אמיתית.\n4. אל תמציא ניסיון או טכנולוגיות שלא מופיעות בקורות החיים.\n5. frequency_count הוא מספר שלם: בכמה מתוך ${n} המשרות המיומנות מופיעה. ספור באמת מתוך הטקסט.\n6. בחר את 3 המיומנויות הטכניות הנפוצות ביותר, מועדף כאלה שחסרות או חלשות בקורות החיים.\n7. knowledge_gaps: 2 עד 3 פערים קונקרטיים בין קורות החיים לדרישות השוק השבוע.\n8. weekly_task: משימה אחת קונקרטית וניתנת לביצוע תוך שבוע.\n9. כתוב בעברית תקנית וטבעית בלבד (מונחים טכנולוגיים ושמות חברות באנגלית מותרים). אסור בהחלט להשתמש באותיות בערבית או בשפות זרות אחרות.\n\nמבנה ה-JSON המדויק:\n{\n  \"top_skills\": [\n    {\n      \"skill\": \"שם המיומנות\",\n      \"frequency_count\": 7,\n      \"frequency\": \"7/${n} משרות\",\n      \"mini_syllabus\": \"נושאי לימוד מופרדים ב-\\n\",\n      \"mini_project\": \"רעיון לפרויקט תיק עבודות קטן\",\n      \"learning_resources\": \"2 עד 3 משאבי למידה מומלצים (שם + אתר)\"\n    }\n  ],\n  \"knowledge_gaps\": [\"פער 1\", \"פער 2\"],\n  \"weekly_task\": \"המשימה השבועית\"\n}\n\nהמשרות:\n${jobsText}\n\nקורות החיים של המועמד:\n${cv}`;\n\nreturn [{ json: { jobs_count: n, prompt } }];\n"
+      },
+      "id": "cb4d8b9e-7ff6-4d13-88d6-7be2675939d9",
+      "name": "Merge Jobs + CV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.3 } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "fc58e281-9b64-4507-ae19-f3250aeb9b09",
+      "name": "Gemini Weekly Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1408,
+        752
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "7lC1xS5FtNuDqslG",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// פענוח התשובה השבועית של Gemini ובניית הודעת הטלגרם\nconst raw = $input.first().json.candidates?.[0]?.content?.parts?.[0]?.text || '';\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nlet data;\ntry {\n  data = JSON.parse(cleaned);\n} catch (e) {\n  throw new Error('Gemini החזיר JSON לא תקין: ' + raw.slice(0, 300));\n}\nconst toStr = v => Array.isArray(v) ? v.join('\\n') : String(v ?? '');\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst n = $('Merge Jobs + CV').first().json.jobs_count;\n\nconst skills = (data.top_skills || []).slice(0, 3).map(s => ({\n  skill: toStr(s.skill),\n  frequency: toStr(s.frequency || `${s.frequency_count}/${n} משרות`),\n  mini_syllabus: toStr(s.mini_syllabus),\n  mini_project: toStr(s.mini_project),\n  learning_resources: toStr(s.learning_resources),\n}));\nconst gaps = (data.knowledge_gaps || []).map(toStr);\nconst task = toStr(data.weekly_task);\n\nconst medals = ['🥇', '🥈', '🥉'];\nlet msg = `📊 <b>דו\"ח מיקוד שבועי</b>\\nנותחו ${n} משרות חדשות מול קורות החיים שלך\\n\\n`;\nmsg += `🔥 <b>טופ 3 המיומנויות החמות השבוע</b>\\n`;\nskills.forEach((s, i) => {\n  msg += `\\n${medals[i]} <b>${esc(s.skill)}</b> (${esc(s.frequency)})\\n`;\n  msg += `📚 ${esc(s.learning_resources)}\\n`;\n  msg += `🛠 פרויקט: ${esc(s.mini_project)}\\n`;\n});\nif (gaps.length) {\n  msg += `\\n🧩 <b>פערים מול קורות החיים</b>\\n` + gaps.map(g => `• ${esc(g)}`).join('\\n') + '\\n';\n}\nmsg += `\\n🎯 <b>משימת השבוע</b>\\n${esc(task)}`;\n\nreturn [{ json: { top_skills: skills, knowledge_gaps: gaps, weekly_task: task, jobs_count: n, telegram_text: msg } }];\n"
+      },
+      "id": "c164df24-f8da-42d7-85e4-9073d99e00f8",
+      "name": "Parse Weekly Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "top_skills",
+        "options": {}
+      },
+      "id": "60405981-8836-4a6c-bda1-c739a44603e7",
+      "name": "Split Out Skills",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1856,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "apprFWCtYw77giSJi",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "Learning_Tracker",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Skill": "={{ $json.skill }}",
+            "Frequency": "={{ $json.frequency }}",
+            "Mini_Syllabus": "={{ $json.mini_syllabus }}",
+            "Mini_Project": "={{ $json.mini_project }}",
+            "Status": "למידה"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "b3268155-0728-493d-9d7d-836aabefcdcc",
+      "name": "Save to Learning_Tracker",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        2080,
+        656
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "DGORQRhW28XamFnM",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "660039670",
+        "text": "={{ $json.telegram_text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "51e15063-a692-4cf9-88b9-d3e97051ec4f",
+      "name": "Send Weekly Report",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1856,
+        864
+      ],
+      "webhookId": "481298fa-b239-48a5-af5a-90775c24331c",
+      "credentials": {
+        "telegramApi": {
+          "id": "p1PKYRADo9jDlez1",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "dfdac213-a497-4139-8e0c-b7137d259d6f",
+      "name": "Telegram Button Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        1104
+      ],
+      "webhookId": "19897ce7-77f6-421f-9bc0-f8c91d64dfd1",
+      "credentials": {
+        "telegramApi": {
+          "id": "p1PKYRADo9jDlez1",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "73a3057b-c8c1-4d0d-aefd-81b8cd7aa61d",
+              "leftValue": "={{ $json.callback_query.data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "84276841-ef43-4db4-a32c-ff0d4240408f",
+      "name": "Is Button Click",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "apprFWCtYw77giSJi",
+          "mode": "id"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblSI75qL8bjfEdXe",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.callback_query.data.slice($json.callback_query.data.indexOf('|') + 1).trim() }}",
+            "Status": "Applied"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": []
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "cbddfb9d-eb7a-4c39-a4b1-fa2dbd06a4c1",
+      "name": "Mark as Applied",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        928,
+        1104
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "DGORQRhW28XamFnM",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $('Telegram Button Trigger').item.json.callback_query.id }}",
+        "additionalFields": {
+          "text": "עודכן ל-Applied ב-Airtable! ✅"
+        }
+      },
+      "id": "da95a94f-a78b-4809-914a-094ccd876aeb",
+      "name": "Answer Button Click",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1168,
+        1104
+      ],
+      "webhookId": "d0c9f181-53c8-434b-bd9c-07c99b8a6fb3",
+      "credentials": {
+        "telegramApi": {
+          "id": "p1PKYRADo9jDlez1",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Part 1: Job Agent (per job)\nסינון ג'וניור, מניעת כפילויות, התאמה ב-Gemini, שמירה ב-Airtable, קו\"ח מותאם ב-PDF, טלגרם ומחיקת טיוטה",
+        "height": 330,
+        "width": 3000,
+        "color": 5
+      },
+      "id": "b2862ba6-2fc1-434c-bd82-7200e7f2ef88",
+      "name": "Note ## Part 1: Job Agent",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Part 2: Weekly Learning Focus (batch)\nקריאת AI אחת על כל המשרות, טופ 3 מיומנויות, Learning_Tracker + דו\"ח טלגרם",
+        "height": 480,
+        "width": 1180,
+        "color": 4
+      },
+      "id": "77305b16-2679-49de-aaa5-633ee39e706b",
+      "name": "Note ## Part 2: Weekly Le",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Part 3: Telegram button handler\nלחיצה על 'סימנתי שהגשתי' מעדכנת Status ל-Applied ישירות לפי Record ID",
+        "height": 300,
+        "width": 1000,
+        "color": 6
+      },
+      "id": "89bd1eda-0a62-4727-9fc4-6030360d5f24",
+      "name": "Note ## Part 3: Telegram ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        432,
+        992
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Run": {
+      "main": [
+        [
+          {
+            "node": "Load CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Schedule": {
+      "main": [
+        [
+          {
+            "node": "Load CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load CV": {
+      "main": [
+        [
+          {
+            "node": "Fetch Jobs (HireMeTech)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Jobs (HireMeTech)": {
+      "main": [
+        [
+          {
+            "node": "Split Jobs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Jobs + CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Jobs": {
+      "main": [
+        [
+          {
+            "node": "Junior Only Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Junior Only Filter": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Applications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Applications": {
+      "main": [
+        [
+          {
+            "node": "Keep New Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep New Jobs": {
+      "main": [
+        [
+          {
+            "node": "Gemini Job Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Job Match": {
+      "main": [
+        [
+          {
+            "node": "Parse Job Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Job Analysis": {
+      "main": [
+        [
+          {
+            "node": "Score 7-10 Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score 7-10 Filter": {
+      "main": [
+        [
+          {
+            "node": "Save to Applications_Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Applications_Tracker": {
+      "main": [
+        [
+          {
+            "node": "Copy CV Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy CV Template": {
+      "main": [
+        [
+          {
+            "node": "Fill CV Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill CV Template": {
+      "main": [
+        [
+          {
+            "node": "Export CV to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Export CV to PDF": {
+      "main": [
+        [
+          {
+            "node": "Send CV to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send CV to Telegram": {
+      "main": [
+        [
+          {
+            "node": "Delete Temp CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Jobs + CV": {
+      "main": [
+        [
+          {
+            "node": "Gemini Weekly Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Weekly Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse Weekly Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Weekly Analysis": {
+      "main": [
+        [
+          {
+            "node": "Split Out Skills",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Skills": {
+      "main": [
+        [
+          {
+            "node": "Save to Learning_Tracker",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Button Trigger": {
+      "main": [
+        [
+          {
+            "node": "Is Button Click",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Button Click": {
+      "main": [
+        [
+          {
+            "node": "Mark as Applied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as Applied": {
+      "main": [
+        [
+          {
+            "node": "Answer Button Click",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b4c1b312-8d71-484b-845b-51e85521b3f7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c71203b104d7688da20a82bb2a7939af6fa206af4c8deee19353fccc4e317a8d"
+  },
+  "id": "mX6w85gWpllMJ9pf",
+  "tags": []
+}
